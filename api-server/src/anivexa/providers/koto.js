@@ -1,17 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Koto provider — the KOTO VERSION's only stream source.
+// Koto provider — the KOTO VERSION's DEFAULT stream source (the Kiwi server).
 // @ts-nocheck
 //
-// All five legacy providers were replaced by this one module: every stream
-// served by this app now comes from KotoPlay's OWN server list
-// (kotoplay.to/data/servers) — megaplay.buzz/stream/s-2/{s_id}/{sub|dub}
-// embed pages (the Vidstream-family player kotoplay.to itself embeds).
-//
-// The stream handler registers THREE provider entries backed by this module,
-// one per KotoPlay server name:
-//   core      (Kiwi)  → "Vidstream-2"  — kotoplay's own default player
-//   hd        (Lime)  → "HD-1"         → ?s=tcdn CDN mirror
-//   vidstream (Plum)  → "HD-2"         → ?s=bcdn CDN mirror
+// Kiwi is KotoPlay's OWN official player: this module resolves the anime on
+// kotoplay.to and returns the embed link the site's own watch page uses —
+// megaplay.buzz/stream/s-2/{s_id}/{sub|dub} Vidstream-family player pages,
+// preferred under KotoPlay's own server name "Vidstream-2".
+// (AniKoto's Plum server is a separate provider — providers/anikoto.js;
+//  Lime's Hindi server is providers/animedekho.js.)
 //
 // Resolution flow (server-side):
 //   1. anilistId → kotoplay slug (koto-client's exact ani_id/mal_id mapping)

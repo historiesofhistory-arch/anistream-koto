@@ -142,6 +142,85 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
     );
 });
 
+// ── /animedekho — AnimeDekho (Lime / HINDI server) sandbox relay ────────────
+//
+// The Lime server's ravok.buzz embeds carry a popunder ad script that only
+// loads when the page's referrer does NOT contain the keyword it checks for.
+// This relay page's PATH contains "animedekho" (the keyword), and it renders
+// the real player inside a sandboxed iframe (no allow-popups → popups are
+// impossible even if the script did load). The requested audio language rides
+// along as &a= and is post-messaged to ravok's own audioLanguage bridge
+// (Hindi first — the site's core dub), applying the user's explicit choice
+// (sub→jpn, dub→eng, hin/tam/tel/… as-is).
+//
+// The ?u= parameter accepts the plain URL or base64 (same as /koto.to).
+// Only ravok.buzz is accepted so this can't be an open framing service.
+app.get("/animedekho", (req: Request, res: Response) => {
+  const raw = typeof req.query.u === "string" ? req.query.u : "";
+  const audio = typeof req.query.a === "string" ? req.query.a.replace(/[^a-z]/gi, "").slice(0, 8) : "";
+  let target = "";
+  try {
+    const decoded = /^https?:\/\//i.test(raw)
+      ? raw
+      : Buffer.from(raw, "base64").toString("utf8");
+    if (/^https?:\/\//i.test(decoded)) {
+      const { hostname } = new URL(decoded);
+      if (/^ravok\.buzz$/i.test(hostname)) target = decoded;
+    }
+  } catch {
+    target = "";
+  }
+
+  if (!target) {
+    res.status(400).send("Invalid relay target (ravok.buzz only)");
+    return;
+  }
+
+  // our codes → ravok language codes (default Hindi — the site's core dub)
+  const ravokLang = /^[a-z]{3}$/.test(audio) ? audio : "hin";
+
+  res
+    .status(200)
+    .set("Content-Type", "text/html; charset=utf-8")
+    .set("Referrer-Policy", "unsafe-url")
+    .set("Cache-Control", "no-store")
+    .send(
+      `<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+</style>
+<script>
+(function () {
+  var lang = ${JSON.stringify(ravokLang)};
+  function send() {
+    var f = document.querySelector("iframe");
+    if (f && f.contentWindow) {
+      try { f.contentWindow.postMessage({ audioLanguage: lang }, "*"); } catch (e) {}
+    }
+  }
+  // Re-send during player boot: ravok's handler stores UserDefLang in
+  // localStorage even before the player initializes, then applies it when
+  // the audio tracks attach; after the first live switch its listener
+  // removes itself, so extra messages are ignored harmlessly.
+  var n = 0;
+  var t = setInterval(function () { send(); if (++n > 40) clearInterval(t); }, 500);
+  window.addEventListener("load", send);
+})();
+</script>
+</head><body>
+<iframe src="${target.replace(/"/g, "&quot;")}" referrerpolicy="unsafe-url"
+  sandbox="allow-scripts allow-same-origin allow-orientation-lock"
+  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+  allowfullscreen></iframe>
+</body></html>`,
+    );
+});
+
 // ── /abyss — abyssplayer.com ad-free relay (page shim, NOT a video proxy) ──
 //
 // abyssplayer.com refuses to play under a sandbox: its overlay click handler

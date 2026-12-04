@@ -1,39 +1,64 @@
 /**
  * Anivexa streaming bridge — KOTO VERSION.
  *
- * One provider module (Koto) active, registered THREE times — once per
- * KotoPlay server. All streams come from KotoPlay's own server list
- * (kotoplay.to/data/servers → megaplay.buzz Vidstream-family players):
- *   - Kiwi  (core)      — KotoPlay "Vidstream-2" (kotoplay's default player)
- *   - Lime  (hd)        — KotoPlay "HD-1" (?s=tcdn CDN mirror)
- *   - Plum  (vidstream) — KotoPlay "HD-2" (?s=bcdn CDN mirror)
+ * THREE providers, one per server (user spec 2026-12-04):
+ *   - Kiwi  (core)      — KotoPlay's OWN official player (kotoplay.to
+ *                         "Vidstream-2" embed — the default + recommended)
+ *   - Lime  (hd)        — AnimeDekho ravok.buzz embed, HINDI + 10 more
+ *                         languages (the built-in Hindi server, restored)
+ *   - Plum  (vidstream) — AniKoto (anikototv.bz) Vidstream/Vidstack player
+ *                         embeds — megaplay.buzz /stream/s-2/… pages
  *
  * Server names are 4-letter FRUITS (user spec) — stable identifiers stay
  * machine-friendly (core/hd/vidstream) while everything the user sees is
  * the fruit label.
  *
- * Every KotoPlay embed is a megaplay.buzz player page, so every embed
+ * Every Megaplay-family embed (Kiwi's KotoPlay links + Plum's AniKoto links)
  * routes through our own /koto.to relay page — the relay URL contains
- * "koto.to", and the megaplay CDN sees the relay page's full URL (with a
- * whitelisted-brand ?r= marker) as the Referer, so the player loads ZERO
- * ad scripts. No video bytes are ever proxied.
+ * "koto.to" plus a whitelisted-brand ?r= marker, and the megaplay CDN sees
+ * the relay page's full URL as the Referer, so the player loads ZERO ad
+ * scripts. Lime's ravok.buzz embed routes through our /animedekho relay
+ * (referrer-keyword ad-skip + the sandbox the user specified — see app.ts).
+ * No video bytes are ever proxied.
  */
 // @ts-nocheck
 import { makeHandler as makeKotoHandler, getAudioOptions as kotoAudioOptions } from "./providers/koto.js";
+import * as adMod             from "./providers/animedekho.js";
+import { makeHandler as makeAnikotoHandler, getAudioOptions as anikotoAudioOptions } from "./providers/anikoto.js";
 import { signProxyUrl }  from "./core/proxy-sign.js";
 
 /**
  * Wrap a third-party EMBED url for the browser's <iframe src>.
  *
- * KotoPlay's embeds (megaplay.buzz Vidstream-family players) carry ads.
- * The CDN behind them skips ads for a whitelisted referrer domain, so
+ * Megaplay-family embeds (KotoPlay's and AniKoto's Vidstream players) carry
+ * ads. The CDN behind them skips ads for a whitelisted referrer domain, so
  * those embeds are routed through our own /koto.to relay page: the relay
  * renders the real player inside an <iframe referrerpolicy="unsafe-url">,
- * which forwards the relay page's FULL URL — containing koto.to — as the
- * Referer. The relay itself is embedded as a same-origin iframe by the
- * watch page, so koto.to never shows up in the address bar.
+ * which forwards the relay page's FULL URL — containing koto.to + the
+ * whitelisted-brand ?r= marker — as the Referer. The relay itself is
+ * embedded as a same-origin iframe by the watch page, so koto.to never
+ * shows up in the address bar.
+ *
+ * ravok.buzz embeds (Lime / AnimeDekho) route through our /animedekho relay
+ * instead: that page's URL contains the keyword ravok's ad script checks
+ * (so the popunder script never loads) AND it renders the player inside a
+ * sandbox="allow-scripts allow-same-origin" iframe — popups impossible.
+ * The requested audio language rides along as &a= and the relay post-
+ * messages ravok's own audioLanguage bridge (Hindi first by default).
  */
 function buildEmbedUrl(rawUrl, lang) {
+  try {
+    const { hostname } = new URL(rawUrl);
+    // ravok / AnimeDekho CDN embed hosts → /animedekho sandbox relay
+    if (RAVOK_EMBED_HOSTS.includes(hostname)) {
+      let u;
+      try { u = btoa(rawUrl); } catch { u = rawUrl; }
+      const l = RAVOK_LANG[lang] || "hin";
+      return `/animedekho?u=${encodeURIComponent(u)}&a=${l}`;
+    }
+  } catch {
+    /* unparsable → safest path is the relay */
+  }
   let u = rawUrl;
   try {
     u = btoa(rawUrl); // base64 like the relay page expects
@@ -52,32 +77,43 @@ function buildEmbedUrl(rawUrl, lang) {
   return `/koto.to?u=${encodeURIComponent(u)}&r=anikototv.to`;
 }
 
-// One koto provider entry per KotoPlay server name.
-const KOTO_PROVIDERS = [
-  { name: "core",      server: "Vidstream-2" },
-  { name: "hd",        server: "HD-1"        },
-  { name: "vidstream", server: "HD-2"        },
+// ravok / AnimeDekho CDN embed hosts → /animedekho sandbox relay
+const RAVOK_EMBED_HOSTS = [
+  "ravok.buzz",
+  "as-cdn26.top",
+  "as-cdn21.top",
+  "as-cdn28.top",
 ];
 
-const PROVIDERS = KOTO_PROVIDERS.map(({ name, server }) => ({
-  name,
-  handler: makeKotoHandler(server),
-  getAudioOptions: kotoAudioOptions,
-}));
+// our audio codes → ravok language codes (ravok: hin tam tel ben mal mar kan eng kor jpn und)
+const RAVOK_LANG = {
+  sub: "jpn", dub: "eng", hin: "hin", tam: "tam", tel: "tel", ben: "ben",
+  mal: "mal", mar: "mar", kan: "kan", kor: "kor",
+};
 
-// Kiwi is the recommended default — kotoplay's own default player.
+// The three-server lineup (user spec 2026-12-04):
+//   Kiwi  = KotoPlay's own default player ("Vidstream-2") — recommended
+//   Lime  = AnimeDekho — the built-in HINDI server (ravok.buzz, 11 languages)
+//   Plum  = AniKoto (anikototv.bz) — Vidstream/Vidstack player embeds
+const PROVIDERS = [
+  { name: "core",      handler: makeKotoHandler("Vidstream-2"), getAudioOptions: kotoAudioOptions     },
+  { name: "hd",        handler: adMod.default,                   getAudioOptions: adMod.getAudioOptions  },
+  { name: "vidstream", handler: makeAnikotoHandler(),            getAudioOptions: anikotoAudioOptions   },
+];
+
+// Kiwi is the recommended default — KotoPlay's own official player.
 export const DEFAULT_PROVIDER = "core";
 
 // Fruit labels (user spec: four-letter fruit server names).
-//   Kiwi = KotoPlay "Vidstream-2" default · Lime = "HD-1" (tcdn) ·
-//   Plum = "HD-2" (bcdn)
+//   Kiwi = KotoPlay official player (default) · Lime = AnimeDekho ravok
+//   (HINDI + multi-language) · Plum = AniKoto (anikototv.bz) Vidstack player
 export const PROVIDER_LABELS = {
   core:      "Kiwi",
   hd:        "Lime",
   vidstream: "Plum",
 };
 
-// Fallback order — Kiwi first (default/recommended), then the CDN mirrors.
+// Fallback order — Kiwi first (default/recommended), then the rest.
 const FALLBACK_ORDER = ["core", "hd", "vidstream"];
 
 function getProvider(name) {

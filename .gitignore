@@ -73,3 +73,9 @@ Thumbs.db
 
 # Catalog mirror persistence (runtime data, never commit)
 api-server/runtime/
+
+# Runtime catalog mirror (server creates runtime/mirror/ under its cwd)
+/runtime/
+
+# curl-impersonate dev spare binary (imp-bin.js dev-path candidate)
+/imp-test/

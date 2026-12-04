@@ -6,6 +6,9 @@ import {
   Radio,
   Calendar,
   Clock3,
+  Captions,
+  Mic,
+  Layers,
 } from "lucide-react";
 import { cn, cardPoster } from "../lib/utils";
 import { apiUrl } from "../lib/api";
@@ -22,6 +25,9 @@ interface ScheduleItem {
   episode: number | null;
   time: string | null;
   aired: boolean;
+  // KotoPlay categorizes every schedule row as SUB or DUB — mirrored here
+  // (older cached responses may lack it → treated as "sub").
+  type?: "sub" | "dub";
 }
 
 interface ScheduleDay {
@@ -106,6 +112,77 @@ function useSchedule() {
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────
+
+// ── Audio (SUB/DUB) categorization ───────────────────────────────────────
+// KotoPlay's own schedule categorizes every row as sub or dub — mirrored
+// here with a compact segmented filter + a badge on every card.
+type AudioFilter = "all" | "sub" | "dub";
+
+function itemAudio(item: ScheduleItem): "sub" | "dub" {
+  return item.type === "dub" ? "dub" : "sub";
+}
+
+function AudioBadge({ type }: { type: "sub" | "dub" }) {
+  return type === "dub" ? (
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+      <Mic className="w-2.5 h-2.5" />
+      Dub
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/25">
+      <Captions className="w-2.5 h-2.5" />
+      Sub
+    </span>
+  );
+}
+
+// Segmented All / Sub / Dub picker
+function AudioFilterTabs({
+  value,
+  counts,
+  onChange,
+}: {
+  value: AudioFilter;
+  counts: { all: number; sub: number; dub: number };
+  onChange: (v: AudioFilter) => void;
+}) {
+  const TABS: { id: AudioFilter; label: string; icon: typeof Layers; count: number }[] = [
+    { id: "all", label: "All", icon: Layers, count: counts.all },
+    { id: "sub", label: "Sub", icon: Captions, count: counts.sub },
+    { id: "dub", label: "Dub", icon: Mic, count: counts.dub },
+  ];
+  return (
+    <div className="flex items-center gap-1 p-0.5 rounded-lg border border-foreground/10 bg-foreground/[0.02]">
+      {TABS.map(({ id, label, icon: Icon, count }) => {
+        const active = value === id;
+        return (
+          <button
+            key={id}
+            onClick={() => onChange(id)}
+            aria-pressed={active}
+            className={cn(
+              "flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold uppercase tracking-wide transition-all",
+              active
+                ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                : "text-foreground/60 hover:text-foreground hover:bg-foreground/[0.05]"
+            )}
+          >
+            <Icon className="w-3 h-3" />
+            <span>{label}</span>
+            <span
+              className={cn(
+                "tabular-nums text-[9px] font-black",
+                active ? "text-primary-foreground/80" : "text-foreground/40"
+              )}
+            >
+              {count}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // Day pill in the horizontal day selector
 function DayPill({
@@ -215,7 +292,7 @@ function EpisodeCard({ item, index }: { item: ScheduleItem; index: number }) {
       <div className="flex-1 min-w-0 flex items-center px-3 py-2 gap-2">
         <div className="flex-1 min-w-0">
           {/* Time + status row */}
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-1.5 mb-1 flex-wrap">
             <span
               className={cn(
                 "text-[11px] sm:text-xs font-bold tabular-nums leading-none",
@@ -224,6 +301,9 @@ function EpisodeCard({ item, index }: { item: ScheduleItem; index: number }) {
             >
               {item.time ?? "—"}
             </span>
+
+            {/* SUB/DUB category badge (KotoPlay's own categorization) */}
+            <AudioBadge type={itemAudio(item)} />
 
             {/* Status badge */}
             {item.aired ? (
@@ -300,11 +380,22 @@ export function Schedule() {
 
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(todayDayIdx);
   const [direction, setDirection] = useState(0);
+  const [audioFilter, setAudioFilter] = useState<AudioFilter>("all");
 
   const schedule = data?.schedule ?? [];
   const selectedDay = schedule[selectedDayIdx];
   const selectedItems = selectedDay?.items ?? [];
   const totalThisWeek = schedule.reduce((sum, d) => sum + d.items.length, 0);
+
+  // SUB/DUB categorization (KotoPlay's own schedule rows) — counts for the
+  // selected day + the filtered list the cards render from.
+  const audioCounts = {
+    all: selectedItems.length,
+    sub: selectedItems.filter((i) => itemAudio(i) === "sub").length,
+    dub: selectedItems.filter((i) => itemAudio(i) === "dub").length,
+  };
+  const visibleItems =
+    audioFilter === "all" ? selectedItems : selectedItems.filter((i) => itemAudio(i) === audioFilter);
 
   return (
     <div className="flex flex-col min-h-full overflow-x-hidden">
@@ -376,8 +467,8 @@ export function Schedule() {
 
       {/* ── Content ── */}
       <div className="flex-1 max-w-screen-xl mx-auto w-full px-4 sm:px-6 py-5">
-        {/* Day header */}
-        <div className="flex items-baseline justify-between mb-3 sm:mb-4">
+        {/* Day header + SUB/DUB filter (KotoPlay's own categorization) */}
+        <div className="flex items-center justify-between flex-wrap gap-2 mb-3 sm:mb-4">
           <div className="flex items-baseline gap-2">
             <h2 className="font-display text-lg sm:text-xl font-black">
               {DAYS_FULL[selectedDayIdx]}
@@ -388,11 +479,14 @@ export function Schedule() {
               </span>
             )}
           </div>
-          <span className="text-[10px] sm:text-xs text-muted-foreground font-medium">
-            {selectedItems.length === 0
-              ? "No episodes"
-              : `${selectedItems.length} episode${selectedItems.length === 1 ? "" : "s"}`}
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="text-[10px] sm:text-xs text-muted-foreground font-medium tabular-nums">
+              {visibleItems.length === 0
+                ? "No episodes"
+                : `${visibleItems.length} episode${visibleItems.length === 1 ? "" : "s"}`}
+            </span>
+            <AudioFilterTabs value={audioFilter} counts={audioCounts} onChange={setAudioFilter} />
+          </div>
         </div>
 
         {/* Items */}
@@ -430,16 +524,22 @@ export function Schedule() {
               transition={{ duration: 0.2, ease: "easeInOut" }}
               className="space-y-2 sm:space-y-2.5"
             >
-              {selectedItems.length === 0 ? (
+              {visibleItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 sm:py-20 text-muted-foreground">
                   <Calendar className="w-10 h-10 mb-3 opacity-15" />
-                  <p className="text-sm font-semibold mb-1">No episodes airing today</p>
+                  <p className="text-sm font-semibold mb-1">
+                    {selectedItems.length > 0
+                      ? `No ${audioFilter === "dub" ? "dub" : "sub"} episodes this day`
+                      : "No episodes airing today"}
+                  </p>
                   <p className="text-xs text-muted-foreground/60 text-center max-w-xs">
-                    Pick another day above
+                    {selectedItems.length > 0
+                      ? "Switch the Sub/Dub filter or pick another day"
+                      : "Pick another day above"}
                   </p>
                 </div>
               ) : (
-                selectedItems.map((item, i) => (
+                visibleItems.map((item, i) => (
                   <EpisodeCard
                     key={`${item.id}-${item.episode ?? "x"}-${i}`}
                     item={item}
@@ -452,7 +552,7 @@ export function Schedule() {
         )}
 
         {/* Legend */}
-        {!isLoading && selectedItems.length > 0 && (
+        {!isLoading && visibleItems.length > 0 && (
           <motion.div
             className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-6 pt-4 border-t border-foreground/10"
             initial={{ opacity: 0 }}
@@ -466,6 +566,14 @@ export function Schedule() {
             <div className="flex items-center gap-1.5">
               <Radio className="w-3.5 h-3.5 text-primary" />
               <span className="text-[10px] text-muted-foreground font-medium">Upcoming today</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Captions className="w-3.5 h-3.5 text-sky-400" />
+              <span className="text-[10px] text-muted-foreground font-medium">Sub — Japanese audio with subtitles</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Mic className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="text-[10px] text-muted-foreground font-medium">Dub — English voiced</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Clock3 className="w-3.5 h-3.5 text-foreground/45" />

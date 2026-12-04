@@ -543,7 +543,7 @@ async function buildKotoSchedule(dateParam: string, tz: string) {
   const weekdayFmt = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: tz });
   const timeFmt    = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: tz });
 
-  interface ScheduleItem { id: number; title: string; posterUrl: string; episode: number; time: string; aired: boolean }
+  interface ScheduleItem { id: number; title: string; posterUrl: string; episode: number; time: string; aired: boolean; type: "sub" | "dub" }
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const dayMoment = mondayMidnightLocal + i * 24 * 60 * 60 * 1000;
     return {
@@ -570,6 +570,9 @@ async function buildKotoSchedule(dateParam: string, tz: string) {
       episode:    Number(it.episode) || 0,
       time:       timeFmt.format(dt),
       aired:      Number(it.airing_at) * 1000 < now,
+      // KotoPlay categorizes every schedule row as SUB or DUB — carried
+      // through so the schedule UI can filter/badge exactly like kotoplay.to.
+      type:       it.type === "dub" ? "dub" : "sub",
     });
   }
   for (const day of weekDays) {

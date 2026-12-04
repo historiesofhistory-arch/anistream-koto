@@ -63,14 +63,15 @@ interface AudioOption { code: string; label: string }
 // Hardcoded provider list. Each tab is fetched only when the user actually
 // selects it (or on first load for the default), never all at once.
 // KOTO VERSION — server → source mapping (four-letter FRUIT names, user spec):
-// every tab is backed by KotoPlay's own server list (kotoplay.to), which all
-// serve megaplay.buzz Vidstream-family embed pages:
-//   Kiwi  (core)      → KotoPlay "Vidstream-2" — kotoplay's own default player
-//   Lime  (hd)        → KotoPlay "HD-1" — same player via the ?s=tcdn mirror
-//   Plum  (vidstream) → KotoPlay "HD-2" — same player via the ?s=bcdn mirror
-// Every embed is wrapped in our /koto.to relay (see api-server/src/app.ts) —
-// same-origin iframe whose URL contains "koto.to" + megaplay's whitelisted-
-// brand ?r= marker, so the player loads ZERO ad scripts. No video bytes
+//   Kiwi  (core)      → KotoPlay's OWN official player (kotoplay.to
+//                       "Vidstream-2" embed) — the default
+//   Lime  (hd)        → AnimeDekho (ravok.buzz) — the built-in HINDI server
+//                       (Hindi + 10 more Indian/Asian languages)
+//   Plum  (vidstream) → AniKoto (anikototv.bz) — Vidstream/Vidstack player
+// Kiwi's and Plum's embeds (both megaplay.buzz Vidstream-family players) are
+// wrapped in our /koto.to relay, Lime's ravok embed in our /animedekho relay
+// (see api-server/src/app.ts) — same-origin iframes whose URLs carry the
+// ad-skip referrer trick, so the players load ZERO ad scripts. No video bytes
 // are ever proxied. ★ marks the recommended default server.
 const PROVIDER_TABS = [
   { id: "core",      label: "Kiwi",  recommended: true  },
