@@ -1,0 +1,775 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Lexend:wght@400;500;600;700;800;900&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-display: 'Lexend', sans-serif;
+  /* j4a uses a 30rem "xs" breakpoint for the hero aspect ramp */
+  --breakpoint-xs: 30rem;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  /* AniLight-style surface tokens */
+  --color-surface: hsl(var(--surface));
+  --color-surface-elevated: hsl(var(--surface-elevated));
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+}
+
+:root {
+  /* ── Midnight theme (dark surfaces + colorful accent) ───────────────
+     Surfaces stay neutral charcoal (animex.one calibration):
+       background  #000000 · card #171717 · secondary #262626
+     Color returns via the ACCENT (default red, AniStream brand) —
+     switchable in the settings gear: red/amber/emerald/sky/violet.
+     The accent drives the logo, primary buttons, highlights, section
+     bars and the watch-page countdown pill. */
+  --background: 0 0% 0%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 9.5%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 9.5%;
+  --popover-foreground: 0 0% 98%;
+  --border: 0 0% 16%;
+  --input: 0 0% 18%;
+  --ring: 0 62% 50%;
+  --primary: 0 62% 50%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 15%;
+  --secondary-foreground: 0 0% 85%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 63%;
+  --accent: 0 0% 15%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 62% 45%;
+  --destructive-foreground: 0 0% 98%;
+  /* surfaces */
+  --surface: 0 0% 9.5%;
+  --surface-elevated: 0 0% 13%;
+  --radius: 0.625rem;
+  color-scheme: dark;
+}
+
+/* ── Pure White mode (settings → Appearance) ─────────────────────────── */
+.light {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 9%;
+  --card: 0 0% 98%;
+  --card-foreground: 0 0% 9%;
+  --popover: 0 0% 98%;
+  --popover-foreground: 0 0% 9%;
+  --border: 0 0% 87%;
+  --input: 0 0% 87%;
+  --ring: 0 62% 42%;
+  --primary: 0 62% 42%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 93%;
+  --secondary-foreground: 0 0% 15%;
+  --muted: 0 0% 93%;
+  --muted-foreground: 0 0% 40%;
+  --accent: 0 0% 93%;
+  --accent-foreground: 0 0% 9%;
+  --destructive: 0 62% 42%;
+  --destructive-foreground: 0 0% 98%;
+  --surface: 0 0% 97%;
+  --surface-elevated: 0 0% 94%;
+  color-scheme: light;
+}
+
+/* ── Accent switcher (settings → Accent color) ────────────────────────
+   The chosen accent re-colors --primary/--ring everywhere: logo,
+   buttons, highlights, countdown pills. Dark variants keep white text
+   (amber uses dark text); light variants are deepened for contrast
+   on white surfaces. */
+[data-accent="red"] {
+  --primary: 0 62% 50%; --primary-foreground: 0 0% 98%; --ring: 0 62% 50%;
+}
+[data-accent="amber"] {
+  --primary: 38 92% 50%; --primary-foreground: 38 40% 8%; --ring: 38 92% 50%;
+}
+[data-accent="emerald"] {
+  --primary: 160 84% 35%; --primary-foreground: 0 0% 98%; --ring: 160 84% 35%;
+}
+[data-accent="sky"] {
+  --primary: 199 89% 45%; --primary-foreground: 0 0% 98%; --ring: 199 89% 45%;
+}
+[data-accent="violet"] {
+  --primary: 258 80% 60%; --primary-foreground: 0 0% 98%; --ring: 258 80% 60%;
+}
+
+/* Light-mode accents — deepened so text/buttons stay readable on white. */
+.light[data-accent="red"] {
+  --primary: 0 62% 42%; --primary-foreground: 0 0% 98%; --ring: 0 62% 42%;
+}
+.light[data-accent="amber"] {
+  --primary: 38 95% 44%; --primary-foreground: 0 0% 98%; --ring: 38 95% 44%;
+}
+.light[data-accent="emerald"] {
+  --primary: 160 74% 28%; --primary-foreground: 0 0% 98%; --ring: 160 74% 28%;
+}
+.light[data-accent="sky"] {
+  --primary: 204 85% 40%; --primary-foreground: 0 0% 98%; --ring: 204 85% 40%;
+}
+.light[data-accent="violet"] {
+  --primary: 258 70% 54%; --primary-foreground: 0 0% 98%; --ring: 258 70% 54%;
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    /* Reserve the scrollbar lane permanently. Without this, locking body
+       scroll (search modal / comments sheet / any dialog) removes the
+       scrollbar → the whole page shifts sideways → the visible "glitch"
+       on open/close. With a stable gutter the layout never moves. */
+    scrollbar-gutter: stable;
+    /* NOTE: no scroll-behavior:smooth on purpose. CSS smooth scrolling
+       races with the router's instant scroll-reset on navigation and
+       produced the "page scrolls down, then suddenly locks" glitch.
+       In-page smooth scrolls (where wanted) use JS scrollIntoView. */
+  }
+  body {
+    @apply font-sans bg-background text-foreground;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+  }
+  :root {
+    --hero-height: clamp(500px, 128vw, 680px);
+  }
+  @media (min-width: 768px) {
+    :root {
+      --hero-height: clamp(420px, 48vw, 600px);
+    }
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
+  }
+}
+
+@layer utilities {
+  /* Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar { width: 3px; height: 3px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 99px; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Glass */
+  .glass {
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+
+  /* Shimmer skeleton */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: hsl(var(--surface-elevated));
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgba(255,255,255,0.055) 50%,
+      transparent 65%
+    );
+    background-size: 200% 100%;
+    animation: shimmer-run 1.9s ease-in-out infinite;
+  }
+  @keyframes shimmer-run {
+    0%   { background-position: 200% 0 }
+    100% { background-position: -200% 0 }
+  }
+
+  /* ── AniLight-style section heading: accent bar (follows theme accent) ── */
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-family: 'Lexend', sans-serif;
+    font-weight: 700;
+  }
+  .section-heading::before {
+    content: '';
+    height: 1.25rem;
+    width: 4px;
+    border-radius: 99px;
+    /* accent-colored bar next to section titles (follows settings accent) */
+    background: hsl(var(--primary));
+    flex-shrink: 0;
+  }
+  @media (min-width: 768px) {
+    .section-heading::before { height: 1.5rem; }
+  }
+
+  /* ── Modal / bottom-sheet entrance ─────────────────────────────────────
+     NO LONGER used on route switches (App.tsx swaps pages instantly —
+     user spec: no page-switch animation). This class now only animates
+     overlays that appear AFTER a page is already settled: the AniList PIN
+     dialog and the add-to-list modal slide up + fade in a single commit.
+     fill-mode is BACKWARDS only: after the animation the element has NO
+     inline transform (keyframes have no `to`, so it lands on the natural
+     state `transform: none`) — no persisted transform = no containing-block
+     surprises for position:fixed descendants. 64px travel = clearly
+     visible entrance without being obnoxious. */
+  @keyframes page-enter {
+    from { opacity: 0; transform: translate3d(64px, 0, 0); }
+  }
+  .page-enter {
+    animation: page-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-enter { animation: none; }
+  }
+
+  /* ── Scroll performance ──
+     Below-fold sections opt into content-visibility:auto — the browser
+     skips layout/paint for off-screen rows (dozens of cards) until they
+     approach the viewport. contain-intrinsic-size keeps the scrollbar
+     stable so scrolling never jumps. */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
+  }
+
+  /* ── Comments bottom sheet (watch page) ──
+     While the half-screen comments sheet is open: lock the page scroll and
+     slide the mobile bottom pill nav out of the way. Removing the class
+     (sheet closed) lets the nav pop back up automatically.
+
+     MOBILE NAV POSITIONING — ANIMEX.ONE EXACT (ground truth, verified
+     against their production site): plain `position: fixed; bottom: 0` on
+     a transform-free wrapper. The browser compositor natively glues a
+     bottom-anchored fixed element to the VISIBLE bottom edge through
+     URL-bar collapse/expand, keyboard, rotation — exactly like a native
+     app tab bar. Zero JS, zero lag, never detaches.
+
+     HISTORY — every "smarter" approach was a REGRESSION. Do NOT add any
+     of these to the wrapper (see components/mobile-nav.tsx):
+       • transform / translate on the wrapper  (incl. translateY(-100%))
+       • will-change on the wrapper
+       • top: 100svh "freeze"   → pill DETACHES ~56px and rides with the
+         scroll whenever the URL bar hides (viewport grows, anchor doesn't)
+       • JS VisualViewport tracking → main-thread writes lag behind
+         compositor scrolling during flings
+     The ONLY element allowed to move is the INNER <nav> (the comments
+     sheet slide below — the wrapper's anchoring is never touched). */
+  body.comments-sheet-open { overflow: hidden; }
+  .mobile-nav {
+    /* safe-area (iPhone home indicator) + the pill's 0.75rem float gap.
+       Replaces the pb-3 utility: padding now owns the full bottom inset. */
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-nav > nav {
+    will-change: transform;
+  }
+  body.nav-anim .mobile-nav > nav {
+    transition:
+      transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.24s ease;
+  }
+  body.comments-sheet-open .mobile-nav > nav {
+    transform: translateY(160%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.nav-anim .mobile-nav > nav { transition: opacity 0.24s ease; }
+  }
+
+  /* ── AnimeX-style soft-in entrance animations ── */
+  @keyframes fade-slide-up {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .animate-rise {
+    animation: fade-slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* ── Route/page-shift entrance (user spec: "add good effects and
+     animations of page shiftings — but don't touch the nav") ──
+     VERTICAL-ONLY by design. The old horizontal slide-in
+     (translate3d(64px,0,0)) made the whole viewport lurch sideways and
+     read as the bottom pill "shifting right then back" — never again.
+     A 12px rise + fade is felt as the new page settling in, and the nav
+     is provably unaffected: it lives OUTSIDE the animated subtree
+     (sibling of <main> in Layout) and is a plain transform-free
+     `fixed bottom-0` element (animex.one exact — see mobile-nav.tsx). */
+  @keyframes route-enter {
+    from { opacity: 0; transform: translate3d(0, 12px, 0); }
+    to   { opacity: 1; transform: none; }
+  }
+  /* NO fill-mode (`both`/`forwards`) here — CRITICAL: a filled animation
+     holds an IDENTITY MATRIX on the container forever, and any non-none
+     transform (even identity) makes the container a containing block for
+     position:fixed descendants — permanently demoting the watch-page
+     sheets/modals (fixed inset-0) from viewport- to container-anchored.
+     Verified in-browser: with `both`, a fixed probe inside scrolled WITH
+     the page. Without fill-mode, the element simply reverts to its
+     natural style after the animation (opacity 1 / transform none — real
+     none) and fixed descendants anchor to the viewport again. The
+     from-state needs no backwards fill either: the animation starts in
+     the same style resolution as insertion (no delay), so there is no
+     frame where the page renders un-animated. */
+  .route-enter {
+    animation: route-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Tab content swap (home Explore/Most rows) — quicker, subtler.
+     Same no-fill rule (see above). */
+  @keyframes tab-swap {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to   { opacity: 1; transform: none; }
+  }
+  .tab-swap {
+    animation: tab-swap 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Card entrance with capped stagger (see AnimeCard — index-based
+     animationDelay, max ~350ms) — plays on mount: initial load, tab
+     switches, and when a below-fold cv-auto row first renders.
+     animationDelay + no fill-mode: each card holds its from-state during
+     its own delay window NATURALLY? No — without backwards fill a
+     delayed card would show at final state until its delay elapses, then
+     jump to from and animate. That read as a flicker, so `backwards`
+     fill IS used here: cards have no fixed descendants, the containing
+     -block risk does not apply, and after the delay+duration the element
+     reverts to natural style (no held matrix). */
+  @keyframes card-in {
+    from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); }
+    to   { opacity: 1; transform: none; }
+  }
+  .card-in {
+    animation: card-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .route-enter,
+    .tab-swap,
+    .card-in { animation: none; }
+  }
+  @keyframes soft-zoom-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .animate-soft-in {
+    animation: soft-zoom-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-rise, .animate-soft-in { animation: none; }
+  }
+
+  /* ── Image load fade-in (the "soul" fix) ──────────────────────────────
+     Lazy posters used to SNAP into view fully-opaque the instant their
+     bytes landed — while fast-scrolling, a row of dark placeholders
+     flashing to full posters reads exactly as "glitchy". Every production
+     anime site (reanime included) fades images in; now we do too.
+
+     Mechanics: the img mounts with .img-fade (opacity 0, ONE compositor-
+     friendly opacity transition armed). A JS onLoad/ref-complete check
+     adds .img-loaded. Cached images (img.complete) get the class at mount
+     via the ref callback — they skip the fade and paint immediately, so
+     back-navigation never blinks.
+
+     Deliberately opacity-ONLY (no transform/scale) — opacity transitions
+     are pure compositor work, zero layout/paint cost even on cheap GPUs.
+     450ms is long enough to register as a soft materialize, short enough
+     to never block scanning. */
+  .img-fade {
+    opacity: 0;
+    transition: opacity 0.45s ease-out;
+  }
+  .img-fade.img-loaded {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .img-fade { transition-duration: 0.01s; }
+  }
+
+  /* Tap / press scale — hardware-accelerated, no layout shift.
+     NOTE: no permanent will-change/translateZ here on purpose. This class
+     sits on EVERY card + icon; permanent would-change created dozens of
+     GPU layers at once → memory pressure → scroll jank on mobile. Browsers
+     promote the layer automatically for the 0.28s active transition. */
+  .tap-scale {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  .tap-scale:active {
+    transform: scale(0.94) translateZ(0);
+    transition-duration: 0.07s;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  .tap-scale-strong:active {
+    transform: scale(0.90) translateZ(0);
+  }
+
+  /* Line clamps */
+  .line-clamp-1 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; }
+  .line-clamp-2 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .line-clamp-3 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+  .line-clamp-4 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Hero (centralized figure layout)
+     ──────────────────────────────────────────────────────────────────────── */
+  .hero-vignette {
+    background:
+      radial-gradient(ellipse 78% 68% at 50% 42%, transparent 0%, rgba(0, 0, 0, 0.38) 66%, rgba(0, 0, 0, 0.78) 100%);
+  }
+
+  @keyframes hero-kenburns {
+    0%   { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.08) translate3d(0.6%, -1.2%, 0); }
+  }
+  .hero-kenburns {
+    animation: hero-kenburns 14s ease-out forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-kenburns { animation: none; }
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Logo wipe animation (just4anime "RipplesLoader" style)
+     ──────────────────────────────────────────────────────────────────────── */
+  @keyframes logo-wipe {
+    0% {
+      clip-path: inset(0 100% 0 0);
+      -webkit-clip-path: inset(0 100% 0 0);
+    }
+    100% {
+      clip-path: inset(0 0% 0 0);
+      -webkit-clip-path: inset(0 0% 0 0);
+    }
+  }
+
+  /* Gradient text — monochrome (white→gray, works in light mode too) */
+  .text-gradient-brand {
+    background: linear-gradient(135deg, hsl(var(--foreground)), hsl(var(--foreground) / 0.55));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Nav soul bar — a TRUE progress indicator (NProgress/YouTube model) ─
+     2px gradient bar pinned to the very top. Color follows the SELECTED
+     theme + accent (hsl(var(--primary)) + data-accent), so it blends with
+     the site in dark AND light mode.
+
+     ONE-SHOT LIFECYCLE (user spec, 2026-10-11): the bar appears at the tap,
+     creeps MONOTONICALLY forward while the new page's data loads, sweeps to
+     100% the moment the page is ready, then fades and is REMOVED from the
+     DOM. It never loops, never runs continuously, and never appears while
+     the app is idle — only during page transitions and reloads.
+
+     There are NO keyframes here on purpose: the old nav-soul-cycle loop
+     (0→85→100, 1.2s infinite) read as "running continuously". All motion is
+     now inline `transform: scaleX(p)` + `transition` driven by nav-soul.tsx,
+     so the fill position is the ACTUAL loading progress — bar done = page
+     loaded. Gradient is reanime-exact: solid primary → primary at 70% mix. */
+  .nav-soul-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    width: 100%;
+    z-index: 10001;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--primary) / 0.7) 100%);
+    box-shadow: 0 0 12px hsl(var(--primary) / 0.5);
+    transform-origin: left;
+    will-change: transform, opacity;
+  }
+
+  /* ── Spoiler blur for community comments ── */
+  .spoiler-text {
+    filter: blur(6px);
+    transition: filter 0.25s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .spoiler-text.revealed {
+    filter: blur(0);
+    user-select: text;
+    cursor: auto;
+  }
+}
+
+/* ── Vidstack player ── */
+[data-media-player][data-view-type='video'] {
+  --video-border: none;
+  --video-border-radius: 12px;
+  --video-bg: #000;
+  --video-brand: hsl(var(--primary));
+  --media-brand: hsl(var(--primary));
+  --video-font-family: 'DM Sans', sans-serif;
+  --video-controls-color: #f1f5f9;
+  --media-slider-track-bg: rgba(255,255,255,0.2);
+  --media-slider-track-fill-bg: hsl(var(--primary));
+  --media-menu-bg: rgba(18, 18, 21, 0.97);
+  --media-menu-border: 1px solid rgba(255,255,255,0.08);
+}
+[data-media-player][data-view-type='video'] .vds-slider-thumb {
+  background: hsl(var(--primary));
+  border-radius: 50%; width: 14px; height: 14px;
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.22);
+}
+[data-media-player][data-view-type='video'] .vds-controls-group:last-child {
+  background-image: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 40%, transparent 100%);
+  padding-bottom: 8px;
+}
+[data-media-player] .vds-menu-items {
+  border-radius: 12px;
+  backdrop-filter: blur(16px);
+  background: rgba(20, 20, 23, 0.97);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   J4A CLONE LAYER (just4anime.online exact structure, our red theme)
+   ─────────────────────────────────────────────────────────────────────────
+   Card-row system (cardRow*) is byte-faithful to their compiled CSS. */
+
+/* ── Card row primitives (j4a exact) ── */
+.cardRowContainer {
+  -webkit-overflow-scrolling: touch;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cardRowImage {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+.cardRowTitle {
+  transition: color 0.18s ease-out;
+}
+/* Hover / focus: title takes the anime's own accent color (set per card
+   via the --hover-color custom property, exactly like j4a). Fallback is
+   the user's selected accent (theme primary). */
+.cardRowLink:focus { outline: none; }
+.group\/card:hover .cardRowTitle,
+.group\/card:focus-within .cardRowTitle {
+  color: var(--hover-color, hsl(var(--primary)));
+}
+/* Light mode: pale anime colors (e.g. #D6F1C9) would vanish on white —
+   darken per-anime colors 45% toward black so they stay readable. */
+.light .group\/card:hover .cardRowTitle,
+.light .group\/card:focus-within .cardRowTitle {
+  color: color-mix(in srgb, var(--hover-color, hsl(var(--primary))) 55%, #000 45%);
+}
+
+/* ── Per-anime colored accents (score star, dot, hero title gradient) ──
+   Dark: the anime's own color at full vibrancy. Light: color-mix
+   darkens it so pale anime colors remain readable on white. */
+.card-score { color: var(--card-color, hsl(var(--primary))); }
+.light .card-score {
+  color: color-mix(in srgb, var(--card-color, hsl(var(--primary))) 55%, #000 45%);
+}
+.card-dot { background-color: var(--card-color, hsl(var(--primary))); }
+.light .card-dot {
+  background-color: color-mix(in srgb, var(--card-color, hsl(var(--primary))) 55%, #000 45%);
+}
+
+/* ── Poster overlay chips (rating badge, "N eps", CW status pills) ─────
+   These sit ON artwork, so the old code hardcoded bg-black/80 — which
+   stayed black in Pure White mode (user-reported: "black pills on the
+   browse cards"). Theme-aware now: near-black glass in dark mode,
+   white pill + dark text + soft shadow in light mode. Text/icons use
+   currentColor, so stars inherit the chip's text color automatically. */
+.poster-chip {
+  background-color: rgb(0 0 0 / 0.8);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+.light .poster-chip {
+  background-color: rgb(255 255 255 / 0.92);
+  color: hsl(0 0% 12%);
+  border: 1px solid rgb(0 0 0 / 0.08);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+}
+.hero-title-grad {
+  background-image: linear-gradient(
+    45deg,
+    var(--anime-color, hsl(var(--primary))),
+    hsl(var(--foreground))
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.light .hero-title-grad {
+  background-image: linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--anime-color, hsl(var(--primary))) 55%, #000 45%),
+    hsl(var(--foreground))
+  );
+}
+.cardRowOverlay {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear, background 0.12s linear;
+}
+a:active .cardRowOverlay { opacity: 1; }
+
+/* ── Hidden scrollbars (j4a's scrollbar-hide) ── */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* ── Command palette item stagger (j4a search) ── */
+@keyframes cmdk-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cmdk-item-in {
+  animation: cmdk-fade-in 0.25s ease-out both;
+}
+
+/* ── Hero slide transitions (embla-style crossfade+slide) ── */
+.hero-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  position: relative;
+}
+.hero-slide-img {
+  will-change: transform;
+}
+
+/* ── Tab dot pulse (recolors with the active accent) ── */
+@keyframes red-dot-pulse {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+.red-dot-pulse { animation: red-dot-pulse 2s ease-in-out infinite; }
+
+/* ── Mobile bottom nav safe area (j4a style bar) ── */
+.bottom-nav-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INTERACTION POLISH LAYER (2026-10-09 — "cheap click feel" fix)
+   ─────────────────────────────────────────────────────────────────────────
+   button.tsx/badge.tsx have referenced `hover-elevate` / `active-elevate-2`
+   since the scaffold was cloned — but the classes were NEVER DEFININED
+   anywhere (ghost classes). Result: every Button on the site had ZERO hover
+   lift and ZERO press feedback — the "button clicks feel cheap" complaint.
+   These rules finally define them. Source order in this file puts them
+   AFTER tailwind's utilities, so the full `transition` shorthand here
+   overrides the narrower `transition-colors` on the same element. */
+.hover-elevate {
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease,
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease,
+    opacity 0.16s ease;
+}
+.hover-elevate:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 18px -6px rgb(0 0 0 / 0.35),
+    0 2px 6px -2px hsl(var(--primary) / 0.14);
+}
+/* Press: instant-down (60ms), springy release via the 180ms transition on
+   the base class. translateZ keeps it on the compositor; the transform is
+   transient (only while pressed) so no containing-block side effects. */
+.active-elevate-2:active:not(:disabled) {
+  transform: translateY(0) scale(0.965) translateZ(0);
+  box-shadow: 0 1px 4px -1px rgb(0 0 0 / 0.25);
+  transition-duration: 0.06s;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hover-elevate:hover:not(:disabled) { transform: none; }
+  .active-elevate-2:active:not(:disabled) { transform: none; }
+}
+
+/* ── Global press feedback for custom buttons ──
+   Most buttons on this site (settings cards, details tabs, watch page,
+   hero CTA) are NOT shadcn <Button> — they're plain <button> elements with
+   only a transition-colors hover. They had ZERO press feedback, which is
+   half of the "clicks feel cheap" complaint.
+   
+   This rule gives EVERY button an instant 60ms scale-down on :active —
+   the tactile "pressed" feel of a native app.
+   
+   EXCLUSIONS (deliberate, in order):
+   • .mobile-nav descendants — THE BOTTOM NAV IS NEVER TOUCHED (user spec).
+     Its pill/icons get no scale, no transform, nothing from this rule.
+   • .tap-scale elements — cards already own their richer spring press.
+   • [data-no-press] — opt-out escape hatch for odd cases.
+   • :disabled — no feedback on disabled controls.
+   The transform is transient (exists only while the finger is down), so no
+   containing-block/fixed-positioning side effects are possible. */
+button:active:not(:disabled):not(.tap-scale):not(.mobile-nav *):not([data-no-press]) {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled):not(.tap-scale):not(.mobile-nav *):not([data-no-press]) {
+    transform: none;
+  }
+}
+
+/* ── Toast / dialog timing polish ──
+   tw-animate-css (animate-in/out) defaults to ~150ms — every toast and
+   modal snapped in/out like a flash. These classes slow the SAME animations
+   to broadcast-quality timing by overriding the --tw-duration/--tw-ease
+   custom properties the utilities read (same mechanism as the `duration-300`
+   utility). Nothing else changes — keyframes stay tw-animate's. */
+.toast-polish {
+  --tw-duration: 340ms;
+  --tw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dialog-polish {
+  --tw-duration: 300ms;
+  --tw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.overlay-polish {
+  --tw-duration: 240ms;
+  --tw-ease: ease-out;
+}

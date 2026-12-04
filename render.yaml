@@ -1,0 +1,63 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Render Blueprint — AniStream
+# ─────────────────────────────────────────────────────────────────────────────
+# Quick deploy on Render:
+#   1. Push this repo to GitHub
+#   2. Go to https://dashboard.render.com → New + → Blueprint
+#      (or click the "Deploy to Render" button in the README)
+#   3. Connect your GitHub repo
+#   4. Render reads this file and creates the service automatically
+#
+# Every env var has a working default — the service boots and streams with
+# ZERO configuration. Optional hardening for production:
+#        WEB_DOMAIN          → https://your-app.onrender.com (CORS lockdown)
+#        SESSION_SECRET      → openssl rand -hex 32 (signing key)
+#        ANILIST_CLIENT_ID   → enables AniList sign-in (see README)
+#        ANILIST_CLIENT_SECRET
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  - type: web
+    name: anistream
+    runtime: docker
+    plan: free            # change to 'starter' for production (no sleep)
+    region: oregon        # change to your nearest region (oregon, frankfurt, singapore, ohio)
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+
+    # Environment variables — Render auto-injects PORT, no need to set it.
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BASE_PATH
+        value: /
+
+      # OPTIONAL hardening — set in the dashboard after first deploy,
+      # or uncomment to bake into the blueprint:
+      #
+      # CORS lockdown to your deployed URL:
+      # - key: WEB_DOMAIN
+      #   value: https://anistream.onrender.com
+      #
+      # Signing secret (also used as PROXY_SECRET fallback):
+      # - key: SESSION_SECRET
+      #   generateValue: true
+      #
+      # AniList sign-in (create at https://anilist.co/settings/developer,
+      # Redirect URI = https://<your-render-url>/api/auth/anilist/callback):
+      # - key: ANILIST_CLIENT_ID
+      #   value: 12345
+      # - key: ANILIST_CLIENT_SECRET
+      #   sync: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# After deploy:
+#   1. Site is live at https://<service-name>.onrender.com — works immediately
+#   2. Optional: add WEB_DOMAIN / SESSION_SECRET / ANILIST_* in Environment
+#   3. Render auto-redeploys on every push to main
+#
+# Prebuilt image alternative (built by GitHub Actions on every push):
+#   ghcr.io/historiesofhistory-arch/anistream-koto:latest
+# ─────────────────────────────────────────────────────────────────────────────
