@@ -3,10 +3,14 @@
 // @ts-nocheck
 //
 // AniKoto (https://anikototv.bz, e.g. /watch/devils-crest-dd6f6/ep-6) plays
-// its episodes on megaplay.buzz /stream/s-2/… embed pages — the Vidstream
-// family player with the modern Vidstack UI. The stream handler wraps that
-// embed in our /koto.to relay, so the SAME unsafe-referrer trick applies
-// (megaplay sees a whitelisted-brand referrer → zero ad scripts).
+// its episodes on megaplay.buzz /videojs/stream/s-2/… embed pages — the SAME
+// s-2 stream id KotoPlay uses, but served through megaplay's VIDEOJS /
+// Vidstack player (KotoPlay's Kiwi player is the anitube/JW one at
+// /stream/s-2/…?anitube=true&atpv=51 — literally different, per the user).
+// The stream handler wraps that embed in our /koto.to relay with the
+// anichi.to brand marker (AniKoto's OLD domain — user spec 2026-12-04),
+// so the SAME unsafe-referrer trick applies (megaplay sees a
+// whitelisted-brand referrer → zero ad scripts).
 //
 // Resolution flow (server-side):
 //   1. anilistId → slug — FAST PATH: AniKoto is KotoPlay's sister site with
@@ -20,8 +24,10 @@
 //      cached permanently per anilistId.
 //   4. /ajax/server/list?servers={ids} → sub/dub server items
 //      ("Vidstream-2"/"Vidstream-1").
-//   5. /ajax/server?get={linkId} → the megaplay.buzz embed URL → returned
-//      as an EMBED stream (the relay wraps it — same trick as KotoPlay).
+//   5. /ajax/server?get={linkId} → the megaplay.buzz embed URL (bare
+//      /stream/s-2/… form) → forced into AniKoto's actual /videojs/… player
+//      form → returned as an EMBED stream (the relay wraps it with the
+//      anichi.to brand — same trick as KotoPlay, different domain).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { json } from "../core/new-provider-utils.js";
@@ -290,6 +296,28 @@ async function getEpisodes(entry) {
 
 // ── Server resolution ────────────────────────────────────────────────────────
 
+/**
+ * Force a megaplay embed URL into AniKoto's VIDEOJS player form (user-verified
+ * 2026-12-04): AniKoto's watch page embeds the /videojs/ (Vidstack) build,
+ * NOT the bare /stream/s-2/… link its own /ajax/server?get= API returns.
+ *
+ *   https://megaplay.buzz/stream/s-2/{s_id}/{lang}
+ *     → https://megaplay.buzz/videojs/stream/s-2/{s_id}/{lang}
+ *
+ * Query/fragment are preserved; already-videojs links and non-megaplay URLs
+ * pass through untouched.
+ */
+function toVideojsEmbed(url) {
+  if (!url) return url;
+  try {
+    const m = url.match(/^(https?:\/\/[^\/]+)\/(videojs\/)?(stream\/s-2\/\d+\/[a-z0-9]+)([?#].*)?$/i);
+    if (m && !m[2]) return `${m[1]}/videojs/${m[3]}${m[4] ?? ""}`;
+    return url;
+  } catch {
+    return url;
+  }
+}
+
 /** anikoto server list → items for one audio track ({linkId, name}). */
 async function anikotoServerItems(ids, audio) {
   const data = await getJSON(
@@ -348,6 +376,11 @@ async function handleWatch(anilistId, audio, epNum) {
   const embedUrl = await resolveEmbedUrl(pick.linkId).catch(() => null);
   if (!embedUrl) return empty();
 
+  // AniKoto plays through megaplay's VIDEOJS/Vidstack build — the raw
+  // /ajax/server link is the bare /stream/s-2/… form, so force the
+  // /videojs/… player the site's own watch page actually embeds.
+  const videojsUrl = toVideojsEmbed(embedUrl);
+
   return json({
     anilistId: Number(anilistId),
     malId: e.mal ? Number(e.mal) : undefined,
@@ -356,8 +389,8 @@ async function handleWatch(anilistId, audio, epNum) {
     isHardSub: false,
     languageName: type === "dub" ? "English" : "Japanese",
     streams: [{
-      url: embedUrl,
-      type: "embed", // the stream handler wraps it in the /koto.to relay
+      url: videojsUrl, // the stream handler wraps it in the /koto.to relay (r=anichi.to)
+      type: "embed",
       server: pick.name,
       isActive: true,
     }],

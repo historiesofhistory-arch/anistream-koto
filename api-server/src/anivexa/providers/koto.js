@@ -5,7 +5,21 @@
 // Kiwi is KotoPlay's OWN official player: this module resolves the anime on
 // kotoplay.to and returns the embed link the site's own watch page uses —
 // megaplay.buzz/stream/s-2/{s_id}/{sub|dub} Vidstream-family player pages,
-// preferred under KotoPlay's own server name "Vidstream-2".
+// preferred under KotoPlay's own server names ("HD-2" → ?s=bcdn, "HD-1" →
+// ?s=tcdn, "Vidstream-2" → plain).
+//
+// ── THE PLAYER IS LITERALLY DIFFERENT (user-verified 2026-12-04) ────────────
+// KotoPlay's watch page does NOT embed the bare /stream/s-2/… link its
+// /data/servers API returns — its embedUrl builder appends the anitube
+// player-bridge params before putting it in the iframe:
+//
+//     …/stream/s-2/{s_id}/{lang}?anitube=true&atpv=51        (Vidstream-2)
+//     …/stream/s-2/{s_id}/{lang}?s=bcdn&anitube=true&atpv=51 (HD-2)
+//
+// (decoded from kotoplay's own client chunk: split off the #fragment, append
+// "?" or "&" as appropriate + "anitube=true&atpv=51", re-attach the fragment.)
+// The bare link loads megaplay's generic error page; the anitube-wrapped one
+// is the real player. EVERY embed link we return is wrapped the same way.
 // (AniKoto's Plum server is a separate provider — providers/anikoto.js;
 //  Lime's Hindi server is providers/animedekho.js.)
 //
@@ -35,6 +49,39 @@ const SERVER_QS = {
   "HD-2": "?s=bcdn",
 };
 
+// Server preference on the Kiwi tab (user gave BOTH URLs as "the Kiwi
+// server": the HD one (?s=bcdn) and the Vidstream one — "stream 2 or HD,
+// whichever server is there"). HD-2 first, Vidstream-2 fallback, then any
+// server entry the chapter's server list actually carries.
+const SERVER_PREFERENCE = ["HD-2", "Vidstream-2"];
+
+/**
+ * KotoPlay's own anitube wrap (client chunk pt()): append
+ * "anitube=true&atpv=51" to a URL, "?" vs "&" aware, #fragment kept last.
+ */
+function anitubeWrap(url) {
+  try {
+    const hashAt = url.indexOf("#");
+    const frag = hashAt < 0 ? "" : url.slice(hashAt);
+    const base = hashAt < 0 ? url : url.slice(0, hashAt);
+    if (/anitube=true/.test(base)) return url; // already wrapped
+    return base + (base.includes("?") ? "&" : "?") + "anitube=true&atpv=51" + frag;
+  } catch {
+    return url;
+  }
+}
+
+/** Pick the embed link for one audio from a /data/servers list (HD-2 →
+ *  Vidstream-2 → whatever entry the chapter's server list carries). */
+function pickServerLink(list) {
+  if (list.length === 0) return null;
+  for (const p of SERVER_PREFERENCE) {
+    const hit = list.find((s) => s.name === p)?.link ?? null;
+    if (hit) return hit;
+  }
+  return list[0]?.link ?? null;
+}
+
 async function handleWatch(anilistId, audio, epNum, serverName) {
   const type = audio === "dub" ? "dub" : "sub"; // sub | dub (hsub → sub)
   const ep = Number(epNum) || 1;
@@ -58,27 +105,33 @@ async function handleWatch(anilistId, audio, epNum, serverName) {
     return json({ anilistId: Number(anilistId), episode: ep, audio, streams: [] });
   }
 
-  // KotoPlay's own server list for this chapter (megaplay embed links).
+  // KotoPlay's own server list for this chapter (megaplay embed links —
+  // bare, WITHOUT the anitube bridge params, so every picked link gets
+  // wrapped below). Preference: HD-2 → Vidstream-2 → any entry.
   let link = null;
   try {
     const srv = await kotoServers(chapter.id);
     const list = srv?.servers?.[type] ?? [];
-    link =
-      (list.find((s) => s.name === serverName)?.link ?? null) ||
-      (list[0]?.link ?? null);
+    link = pickServerLink(list);
   } catch {
     link = null;
   }
 
   // Fallback: build the megaplay s-2 link from the chapter's own s_id —
-  // exactly what kotoplay.to's watch page does client-side.
+  // exactly what kotoplay.to's watch page does client-side. HD-2 form
+  // (?s=bcdn) first, then the plain Vidstream form; both anitube-wrapped.
   if (!link && chapter.s_id) {
-    link = `${MEGAPLAY}/stream/s-2/${chapter.s_id}/${type}${SERVER_QS[serverName] ?? ""}`;
+    const qs = SERVER_QS[serverName] ?? SERVER_QS["HD-2"] ?? "";
+    link = `${MEGAPLAY}/stream/s-2/${chapter.s_id}/${type}${qs}`;
   }
 
   if (!link) {
     return json({ anilistId: Number(anilistId), episode: ep, audio, streams: [] });
   }
+
+  // The Kiwi embed is KotoPlay's anitube player — the link MUST carry the
+  // anitube=true&atpv=51 bridge params (bare link → megaplay error page).
+  link = anitubeWrap(link);
 
   return json({
     anilistId: Number(anilistId),

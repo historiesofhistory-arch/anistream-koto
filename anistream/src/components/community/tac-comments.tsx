@@ -7,9 +7,14 @@ import { Loader2, MessageSquareOff } from "lucide-react";
    The shared community widget (same one just4anime uses):
      • Script: https://theanimecommunity.com/embed.js (loaded once)
      • Mount:  <div id="anime-community-comment-section">
-     • Config: window.theAnimeCommunityConfig — keyed by AniList ID +
-               episode number; includes a colorScheme mapped from our own
-               CSS tokens so the widget follows the site theme + accent.
+     • Config: window.theAnimeCommunityConfig — keyed by MAL_ID and/or
+               AniList ID + episode number (TAC docs: “Minimally, the
+               MyAnimeList/AniList ID and episode series must be included”).
+               We send BOTH ids — KotoPlay's own record carries mal_id
+               (the MyAnimeList id) and ani_id (the AniList id), so the
+               widget can key its thread on whichever its backend prefers.
+               Includes a colorScheme mapped from our own CSS tokens so the
+               widget follows the site theme + accent.
      • Reload: window.theAnimeCommunity.reload() after config changes.
      • Sign-in lives INSIDE the widget (embed-handoff auth) — no local
        auth UI needed.
@@ -24,6 +29,7 @@ const SCRIPT_SRC = "https://theanimecommunity.com/embed.js";
 const DIV_ID = "anime-community-comment-section";
 
 type TacConfig = Record<string, unknown> & {
+  MAL_ID?: string;
   AniList_ID?: string;
   episodeChapterNumber?: string;
   mediaType?: string;
@@ -46,10 +52,14 @@ function token(name: string): string {
 
 export function TacComments({
   animeId,
+  malId,
   episode,
   onSeek,
 }: {
   animeId: number;
+  /** MyAnimeList id from the KotoPlay record — the widget keys its comment
+   *  threads on MAL_ID and/or AniList_ID (TAC docs), so we send both. */
+  malId?: number | null;
   episode: number;
   /** Seconds — fired when a comment timestamp is tapped (vidstack player only). */
   onSeek?: (seconds: number) => void;
@@ -100,7 +110,11 @@ export function TacComments({
   const lookKey = `${document.documentElement.dataset.theme ?? "dark"}|${document.documentElement.dataset.accent ?? "red"}`;
 
   useEffect(() => {
+    const malIdStr = malId != null && Number(malId) > 0 ? String(malId) : undefined;
     window.theAnimeCommunityConfig = {
+      // TAC keys threads on MAL_ID and/or AniList_ID — send BOTH when we
+      // have them (KotoPlay's record carries mal_id alongside ani_id).
+      MAL_ID: malIdStr,
       AniList_ID: String(animeId),
       episodeChapterNumber: String(episode),
       mediaType: "anime",
@@ -139,7 +153,7 @@ export function TacComments({
     const raf = requestAnimationFrame(ensureScript);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animeId, episode, lookKey]);
+  }, [animeId, malId, episode, lookKey]);
 
   return (
     <div className="relative w-full">

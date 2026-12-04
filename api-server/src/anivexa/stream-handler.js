@@ -45,8 +45,22 @@ import { signProxyUrl }  from "./core/proxy-sign.js";
  * sandbox="allow-scripts allow-same-origin" iframe — popups impossible.
  * The requested audio language rides along as &a= and the relay post-
  * messages ravok's own audioLanguage bridge (Hindi first by default).
+ * The ?r= marker is PER PROVIDER (user spec 2026-12-04 — “just change the
+ * two domains”, one per server; the relay mechanism itself stays untouched):
+ *   • Kiwi (core / KotoPlay)    → r=kotoplay.to — KotoPlay's official domain,
+ *     the brand its anitube player (/stream/s-2/…?anitube=true&atpv=51)
+ *     accepts as its own partner referrer.
+ *   • Plum (vidstream / AniKoto) → r=anichi.to — AniKoto's OLD domain, the
+ *     brand its videojs/Vidstack player (/videojs/stream/s-2/…) accepts.
  */
-function buildEmbedUrl(rawUrl, lang) {
+// Per-provider megaplay brand domain for the relay's ?r= referrer marker
+// (default: kotoplay.to — the KotoPlay server's official domain).
+const EMBED_BRAND_DOMAINS = {
+  core: "kotoplay.to",
+  vidstream: "anichi.to",
+};
+
+function buildEmbedUrl(rawUrl, lang, providerName) {
   try {
     const { hostname } = new URL(rawUrl);
     // ravok / AnimeDekho CDN embed hosts → /animedekho sandbox relay
@@ -65,16 +79,18 @@ function buildEmbedUrl(rawUrl, lang) {
   } catch {
     u = rawUrl; // non-latin1 → pass through (relay accepts plain URLs too)
   }
-  // The ?r= marker puts megaplay's own partner-brand domain into the relay
-  // page's FULL URL. The megaplay player page reads document.referrer
+  // The ?r= marker puts the PROVIDER's own megaplay partner-brand domain
+  // into the relay page's FULL URL (per-server, user spec 2026-12-04):
+  //   Kiwi → kotoplay.to (KotoPlay's official domain) · Plum → anichi.to
+  // (AniKoto's old domain). The megaplay player page reads document.referrer
   // (this relay URL, forwarded whole by referrerpolicy="unsafe-url") and
   // substring-matches it against its partner-domain list to decide which
   // ad script to load — a referrer containing a whitelisted brand domain
-  // (anikototv.to is megaplay's own API brand) gets the clean, no-3p-ads
-  // treatment, and the jw-style player (/stream/s-2/…) only proceeds to
-  // actual playback for such referrers. Our visible relay path stays
-  // /koto.to as requested.
-  return `/koto.to?u=${encodeURIComponent(u)}&r=anikototv.to`;
+  // gets the clean, no-3p-ads treatment, and the jw-style player
+  // (/stream/s-2/… anitube build) only proceeds to actual playback for such
+  // referrers. Our visible relay path stays /koto.to as requested.
+  const brand = EMBED_BRAND_DOMAINS[providerName] ?? "kotoplay.to";
+  return `/koto.to?u=${encodeURIComponent(u)}&r=${brand}`;
 }
 
 // ravok / AnimeDekho CDN embed hosts → /animedekho sandbox relay
@@ -206,10 +222,10 @@ async function fetchFromProvider(p, anilistId, lang, epNum) {
     // whether the provider happens to need a Referer too.
     // Embed pages (KotoPlay's megaplay players) become the iframe's src:
     // every koto embed goes through our own /koto.to relay (ad-skip
-    // referrer trick — the relay URL contains koto.to plus megaplay's
-    // whitelisted-brand ?r= marker).
+    // referrer trick — the relay URL contains koto.to plus the provider's
+    // whitelisted-brand ?r= marker: kotoplay.to for Kiwi, anichi.to for Plum).
     const streamUrl = isEmbed
-      ? buildEmbedUrl(extracted.url, lang)
+      ? buildEmbedUrl(extracted.url, lang, p.name)
       : buildProxiedUrl(extracted.url, extracted.referer);
     return {
       streamUrl,

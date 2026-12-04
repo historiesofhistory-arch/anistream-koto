@@ -112,6 +112,8 @@ export declare function kotoAnimeToDetails(
   seasonCards?: KotoCard[],
 ): Record<string, unknown>;
 export declare function kotoChaptersToEpisodes(record: KotoAnime): Array<Record<string, unknown>>;
+export declare function kotoThumbHost(): string;
+export declare function kotoEpisodeThumb(record: KotoAnime, chapter: KotoChapter): string | null;
 export declare function kotoTitleForAnilistId(
   anilistId: number | string,
 ): Promise<{ title: string; color: null } | null>;

@@ -2194,6 +2194,7 @@ export function Watch() {
               <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3">
                 <TacComments
                   animeId={id}
+                  malId={(animeDetails as { malId?: number | null } | undefined)?.malId ?? null}
                   episode={currentEp?.number ?? (Number(episodeIdParam) || 1)}
                   onSeek={(seconds) => {
                     // Comment timestamp tap → seek our vidstack player

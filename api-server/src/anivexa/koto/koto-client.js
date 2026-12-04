@@ -72,6 +72,9 @@ export async function kotoFetchJson(path, { timeoutMs = 12_000 } = {}) {
   });
   if (!res.ok) throw new Error(`KotoPlay HTTP ${res.status} on /${path}`);
   const data = await res.json();
+  // Piggyback the episode-thumbnail preview-host refresh on data traffic
+  // (cheap timestamp check; the refresh itself is fire-and-forget).
+  maybeRefreshPreviewHost();
   const ttl = KOTO_TTL[path.split("?")[0].replace(/^\//, "")] ?? 120_000;
   kotoCache.set(path, { data, expires: Date.now() + ttl });
   return data;
@@ -117,10 +120,75 @@ export async function kotoServers(chapterId) {
   return kotoFetchJson(`data/servers?chapter=${encodeURIComponent(chapterId)}`);
 }
 
+// ── Episode still thumbnails (KotoPlay's preview CDN) ──────────────────────
+// KotoPlay's watch page renders each episode list item with a STILL image:
+//
+//   <img src="{previewHost}/thumbnail/{s_id}.png?fb={encoded banner}">
+//
+// where {s_id} is the SAME megaplay stream id the chapter record carries
+// (verified live: ep6 → s_id 520099 → thumbnail/520099.png) and ?fb= is the
+// image the proxy falls back to when a still doesn't exist yet. The
+// preview host is pinned on every KotoPlay page's <html data-at-preview="…">
+// attribute (it can rotate), so we refresh it best-effort from the homepage
+// — cached for hours; the built-in default covers cold starts and failures.
+const KOTO_PREVIEW_HOST_DEFAULT = "https://6z9h2.copperhorizon.world";
+let kotoPreviewHost = KOTO_PREVIEW_HOST_DEFAULT;
+let previewHostCheckedAt = 0;
+const PREVIEW_HOST_TTL = 12 * 60 * 60_000; // re-check at most twice a day
+let previewHostBusy = false;
+
+/** Current preview host (module state — refresh runs in the background). */
+export function kotoThumbHost() {
+  return kotoPreviewHost;
+}
+
+/** Best-effort refresh of the preview host from kotoplay's <html> attribute. */
+async function refreshPreviewHost() {
+  if (previewHostBusy) return;
+  previewHostBusy = true;
+  try {
+    const res = await fetch(`${KOTO}/`, {
+      headers: { "User-Agent": UA, Accept: "text/html" },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const m = html.match(/data-at-preview="(https?:\/\/[^"\s]+)"/i);
+      if (m) kotoPreviewHost = m[1].replace(/\/+$/, "");
+    }
+  } catch {
+    /* keep the current host — non-fatal */
+  } finally {
+    previewHostCheckedAt = Date.now();
+    previewHostBusy = false;
+  }
+}
+
+/** Fire-and-forget preview-host refresh (called from kotoFetchJson). */
+function maybeRefreshPreviewHost() {
+  if (Date.now() - previewHostCheckedAt > PREVIEW_HOST_TTL) {
+    void refreshPreviewHost();
+  }
+}
+
+/**
+ * Episode still thumbnail URL for a chapter — the exact URL KotoPlay's own
+ * watch page puts on the episode item (<span class="th"><img …>), keyed by
+ * the chapter's s_id with the anime banner as the proxy's fallback image.
+ */
+export function kotoEpisodeThumb(record, chapter) {
+  if (!chapter || !chapter.s_id) return null;
+  const fb = record?.background_image ?? record?.poster ?? "";
+  const fbParam = fb ? `?fb=${encodeURIComponent(fb)}` : "";
+  return `${kotoPreviewHost}/thumbnail/${chapter.s_id}.png${fbParam}`;
+}
+
 // ── AniList id → KotoPlay slug mapping ───────────────────────────────────────
 // cache: anilistId → { slug, id (koto internal), miss? }
 // Permanent on success; short negative TTL so a transient miss doesn't
 // poison the mapping for long.
+
+import { getMedia } from "../core/anilist.js";
 
 const ID_MAP = new Map();
 const MISS_TTL = 5 * 60_000;
@@ -204,6 +272,31 @@ export async function resolveKotoByAnilistId(anilistId) {
     .filter((t) => typeof t === "string" && t.trim())
     .filter((t, i, a) => a.indexOf(t) === i);
   const malId = zip?.mappings?.mal_id ?? null;
+
+  // NEW anime often have NO AniZip titles yet (freshly-mapped, titles still
+  // empty) — without a title the KotoPlay keyword search below finds nothing
+  // and every server showed “Stream Unavailable” for exactly those anime.
+  // Fall back to AniList's OWN titles for the id (getMedia is cached, keyless)
+  // so resolution still has a keyword to search with.
+  if (titles.length === 0) {
+    try {
+      const media = await getMedia(id);
+      titles.push(
+        media?.title?.english,
+        media?.title?.romaji,
+        media?.title?.native,
+        ...(Array.isArray(media?.synonyms) ? media.synonyms : []),
+      );
+      for (let i = titles.length - 1; i >= 0; i--) {
+        const t = titles[i];
+        if (typeof t !== "string" || !t.trim() || titles.indexOf(t) !== i) {
+          titles.splice(i, 1);
+        }
+      }
+    } catch {
+      /* no AniList titles either — the mal_id match below is the last hope */
+    }
+  }
 
   const searches = await Promise.all(titles.slice(0, 3).map((t) => searchKotoCards(t).catch(() => [])));
   const cards = [];
@@ -432,7 +525,7 @@ export function kotoChaptersToEpisodes(record) {
       id: num,
       number: num,
       title, // KotoPlay's own episode name (omitted when generic)
-      thumbnail: null,
+      thumbnail: kotoEpisodeThumb(record, ch), // KotoPlay's own episode still (s_id-keyed)
       filler: Number(ch.is_filler) === 1,
       airDate: null,
       aired: true, // chapters exist on kotoplay only once available
